@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         String     @default("student")
+  group        String?
+  course       Int?
+  avatarUrl    String?
+  isBanned     Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+
+  materials    Material[]
+  votes        Vote[]
+}
+
+model Subject {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  materials Material[]
+}
+
+model Teacher {
+  id        Int        @id @default(autoincrement())
+  fullName  String
+  materials Material[]
+}
+
+model Material {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  userId      Int
+  subjectId   Int?
+  teacherId   Int?
+  course      Int?
+  ratingScore Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  user    User     @relation(fields: [userId], references: [id])
+  subject Subject? @relation(fields: [subjectId], references: [id])
+  teacher Teacher? @relation(fields: [teacherId], references: [id])
+  files   File[]
+  votes   Vote[]
+}
+
+model File {
+  id         Int      @id @default(autoincrement())
+  materialId Int
+  fileUrl    String
+  fileType   String
+  fileSize   Int
+  createdAt  DateTime @default(now())
+
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+}
+
+model Vote {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  materialId Int
+  voteType   Int
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id])
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, materialId])
+}
